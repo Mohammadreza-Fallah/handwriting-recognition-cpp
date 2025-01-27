@@ -1,1 +1,2 @@
-echo "This script should build your project now..."
+#!/bin/sh
+make -C src/
