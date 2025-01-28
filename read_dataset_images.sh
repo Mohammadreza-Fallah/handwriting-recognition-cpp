@@ -3,7 +3,7 @@
 if [ "$#" -eq "3" ]
 then
     ./build.sh
-    src/read_dataset_images
+    src/read_dataset_images "$1" "$2" "$3"
 else
     echo "There aren't three positional arguments, but $# \n"
 fi
