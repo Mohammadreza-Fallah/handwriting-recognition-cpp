@@ -10,6 +10,10 @@
 #include <fstream>
 #include <sstream>
 
+#include <cassert>
+
+
+
 inline constexpr size_t flatIdx(const std::vector< size_t >& shape, const std::vector< size_t >& idx)
 {
     assert(shape.size() == idx.size());
