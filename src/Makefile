@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -Wall
+CXXFLAGS = -Wall -std=c++20
 read = read_dataset_images
 read_O = read_dataset_images.o
 
@@ -15,7 +15,7 @@ clean:
 $(read): $(read_O)
 	$(CXX) $(CXXFLAGS) -o $(read) $(read_O)
 
-$(read_O): read_dataset_images.cpp
+$(read_O): read_dataset_images.cpp tensor.hpp
 	$(CXX) $(CXXFLAGS) -c read_dataset_images.cpp
 
 #TODO: write build for new .cpp files here
