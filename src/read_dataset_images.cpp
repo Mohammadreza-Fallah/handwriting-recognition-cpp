@@ -1,7 +1,7 @@
 #include <iostream>
 #include <fstream>
 #include <string>
-#include "tensor.hpp"
+#include "Eigen/Core"
 using namespace std;
 
 const vector< vector<double>> v(28, vector<double>(28, 0));     //vector for Tensor; size 28x28
@@ -19,6 +19,7 @@ int print2DVector (const vector <vector<double>> vec){
     return 0;
 }
 
+//for 1d vector
 int print1DVector (vector<size_t> vec) {
     for(auto i: vec){
         cout << i << " ";
@@ -45,18 +46,12 @@ int main(int argc, char const *argv[]) {
 
     //cout << "it works\n";
     
-    const vector<size_t> vec(2, 28);
-    Tensor<double> obj1;
-    Tensor<double> ten(vec);
-    //cout << ten;
-    vector<size_t> vec1(2, 3);
-    //vec1[0] = 10;
-    vector<size_t> vec2(27, 20);
-    //ten.operator()(vec1);
-    cout << vec1.size() << "\n";
-    cout << ten.rank() << "\n";
-    ten.operator()(vec1);
-    cout << ten << endl;
+    Eigen::MatrixXd m(2,2);
+    m(0,0) = 3;
+    m(1,0) = 4;
+    m(0,1) = 9;
+    m(1,1) = 7;
+    cout << m << endl;
 
 
     return 0;
