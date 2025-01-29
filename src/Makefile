@@ -15,7 +15,7 @@ clean:
 $(read): $(read_O)
 	$(CXX) $(CXXFLAGS) -o $(read) $(read_O)
 
-$(read_O): read_dataset_images.cpp tensor.hpp
+$(read_O): read_dataset_images.cpp
 	$(CXX) $(CXXFLAGS) -c read_dataset_images.cpp
 
 #TODO: write build for new .cpp files here
