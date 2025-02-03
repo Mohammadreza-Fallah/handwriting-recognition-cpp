@@ -150,6 +150,9 @@ int readOneImageToFile (ifstream& file, string outputFile, int n_rows, int n_col
     int pixelValue = 1;
     ofstream fileOut(outputFile);
     if(fileOut.is_open()) {
+        fileOut << 2 << "\n";
+        fileOut << n_rows << "\n";
+        fileOut << n_cols << "\n";
         if (index > 0) {
             skipToImage(file, n_rows, n_cols, index, pixelValue);
         }
