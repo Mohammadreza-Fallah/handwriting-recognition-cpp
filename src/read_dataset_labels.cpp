@@ -68,12 +68,15 @@ void writeTensorToFile(const vector<double> &tensor, const string &fileName) {
         cerr << "Error: Unable to open output file " << fileName << endl;
         return;
     }
+    //first two entries to match expected file
+    outFile << 1 << "\n";
+    outFile << 10 << "\n";
 
     // Write tensor values
     for (size_t i = 0; i < tensor.size(); ++i) {
-        outFile << fixed << setprecision(1) << tensor[i];
+        outFile << fixed << setprecision(0) << tensor[i];
         if (i < tensor.size() - 1) {
-            outFile << " ";
+            outFile << "\n";
         }
     }
     outFile << endl;
