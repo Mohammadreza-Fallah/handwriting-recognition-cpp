@@ -146,7 +146,7 @@ int skipToImage(ifstream& file, int n_rows, int n_cols, int index, int pixelValu
     return 0;
 }
 
-int readOneImageToFile (ifstream& file, string outputFile, int n_rows, int n_cols, int index) {        //TODO: change string for char* for argv[]
+int readOneImageToFile (ifstream& file, string outputFile, int n_rows, int n_cols, int index) {
     int pixelValue = 1;
     ofstream fileOut(outputFile);
     if(fileOut.is_open()) {

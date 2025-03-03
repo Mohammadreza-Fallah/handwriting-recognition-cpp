@@ -12,6 +12,7 @@ label_tensor_output="$2"
 label_index="$3"
 
 # Run the compiled program with the provided arguments
+./build.sh
 ./src/read_dataset_labels "$label_dataset_input" "$label_tensor_output" "$label_index"
 
 # Check if execution was successful
