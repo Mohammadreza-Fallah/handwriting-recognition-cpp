@@ -1,1 +1,8 @@
-echo "This script should trigger the training and testing of your neural network implementation..."
+#!/bin/sh
+if [ "$#" -eq "1" ]
+then
+    ./build.sh
+    src/mnist "$1"
+else
+    echo "There isnt't one positional arguments, but $# \n"
+fi
