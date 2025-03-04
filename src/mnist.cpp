@@ -1,3 +1,5 @@
+#include <fstream>
+#include <iostream>
 #include "Eigen/Core"
 using namespace std;
 
@@ -81,8 +83,123 @@ Eigen::MatrixXd sgdOptimization() {
 }
 
 
+//other functions
+int checkFileError (ifstream& file) {
+    if (!file) {                                                           //checks for errors with f [used in two files]
+        cerr << "Couldn't open file\n";
+        if (file.bad()) {
+            cerr << "badbit is set" << endl;
+        }
+        if (file.fail()) {
+            cerr << "Error details: " << strerror(errno) << endl;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+
+
 int main(int argc, char const *argv[]) {
     //TODO: deal with input file for configuration of network -> get values for network configuration
+    //stream for configuration file & check for specific errors
+    string configFile = argv[1];
+    ifstream f(configFile);
+    if(checkFileError(f) == 1) {
+           return 1;
+    }
+    //names in file for finding their values
+    string nTrainImages = "rel_path_train_images";
+    string nTrainLabels = "rel_path_train_labels";
+    string nTestImages = "rel_path_test_images";
+    string nTestLabels = "rel_path_test_labels";
+    string nOutputFile = "rel-path-log-file";
+    string nNumberEpochs = "num_epochs";
+    string nBatchSize = "batch_size";
+    string nHiddenSize = "hidden_size";
+    string nLearningRate = "learning_rate";
+    //variables to store values in
+    string trainImages;
+    string trainLabels;
+    string testImages;
+    string testLabels;
+    string outputFile;
+    int numberEpochs;
+    int batchSize;
+    int hiddenSize;
+    double learningRate;
+    //read values from file into the correct variables
+    string buffer;
+    if(f.is_open()) {
+        //find in file
+        while(f >> buffer){
+            if(buffer == nTrainImages) {
+                f >> buffer;
+                f >> buffer;
+                trainImages = buffer;
+                //cout << "trainImages: " << trainImages << "\n";
+                continue;
+            }else if(buffer == nTrainLabels){
+                f >> buffer;
+                f >> buffer;
+                trainLabels = buffer;
+                //cout << "trainLabels: " << trainLabels << "\n";
+                continue;
+            }else if(buffer == nTestImages){
+                f >> buffer;
+                f >> buffer;
+                testImages = buffer;
+                //cout << "testImages: " << testImages << "\n";
+                continue;
+            }else if(buffer == nTestLabels){
+                f >> buffer;
+                f >> buffer;
+                testLabels = buffer;
+                //cout << "testLabels: " << testLabels << "\n";
+                continue;
+            }else if(buffer == nOutputFile){
+                f >> buffer;
+                f >> buffer;
+                outputFile = buffer;
+                //cout << "outputFile: " << outputFile << "\n";
+                continue;
+            }else if(buffer == nNumberEpochs){
+                f >> buffer;
+                f >> buffer;
+                numberEpochs = stoi(buffer);
+                //cout << "numberEpochs: " << numberEpochs << "\n";
+                continue;
+            }else if(buffer == nBatchSize){
+                f >> buffer;
+                f >> buffer;
+                batchSize = stoi(buffer);
+                //cout << "batchSize: " << batchSize << "\n";
+                continue;
+            }else if(buffer == nHiddenSize){
+                f >> buffer;
+                f >> buffer;
+                //hiddenSize = stoi(buffer);
+                cout << "hiddenSize: " << hiddenSize << "\n";
+                continue;
+            }else if(buffer == nLearningRate){
+                f >> buffer;
+                f >> buffer;
+                //learningRate = stod(buffer);
+                cout << "learningRate: " << learningRate << "\n";
+                continue;
+            }else{
+                continue;
+            }
+        }
+    } else {
+            //if f not open, ends here
+            cerr << "Couldn't open file" << endl;
+            return 1;
+            
+    }
+    f.close();
+    
+
 
     //TODO: print output into file
     return 0;
