@@ -1,0 +1,15 @@
+
+num_epochs = 3
+rel_path_train_images = path_for_train_images.txt
+
+
+rel_path_test_images = path_for_test_images.idx3-ubyte
+batch_size = 4
+
+rel_path_train_labels = path_for_train_labels.idx1-ubyte
+rel_path_test_labels = path_for_test_labels.txt
+rel-path-log-file = path_for_output_file/lol
+
+learning_rate = 3E6
+
+hidden_size = 800
