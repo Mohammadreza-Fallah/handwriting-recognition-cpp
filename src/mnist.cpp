@@ -178,14 +178,14 @@ int main(int argc, char const *argv[]) {
             }else if(buffer == nHiddenSize){
                 f >> buffer;
                 f >> buffer;
-                //hiddenSize = stoi(buffer);
-                cout << "hiddenSize: " << hiddenSize << "\n";
+                hiddenSize = stoi(buffer);
+                //cout << "hiddenSize: " << hiddenSize << "\n";
                 continue;
             }else if(buffer == nLearningRate){
                 f >> buffer;
                 f >> buffer;
-                //learningRate = stod(buffer);
-                cout << "learningRate: " << learningRate << "\n";
+                learningRate = stod(buffer);
+                //cout << "learningRate: " << learningRate << "\n";
                 continue;
             }else{
                 continue;
