@@ -1,5 +1,7 @@
 #include <fstream>
 #include <iostream>
+#include <random>
+#include <math.h>
 #include "Eigen/Core"
 using namespace std;
 
@@ -19,9 +21,23 @@ int loadLabel() {
 
 //FORWARD PROPAGATION
 
-//TODO: Paramter initialization; return: weight matrix (in main for FC1 and FC2 different weights); fix random seed for random number generators
-Eigen::MatrixXd parameters() {
-    
+//TODO: Paramter initialization; return: weight matrix (in main for FC1 and FC2 different weights); same seed, same result
+Eigen::MatrixXd parameters(unsigned seed, int previousSize, int hiddenSize) {
+    //create weight and bias matrices
+    Eigen::MatrixXd weights(previousSize, hiddenSize);
+    Eigen::MatrixXd bias = Eigen::MatrixXd::Zero(hiddenSize, 1);
+
+    //fill weight matrix with random numbers from the normal distribution
+    double deviation = sqrt(1.0/(double)previousSize);
+    default_random_engine generator(seed);
+    normal_distribution<double> distribution (0.0, deviation);
+    for (int i = 0; i < previousSize; ++i) {
+        for (int j = 0; j < hiddenSize; ++j) {
+            weights(i,j) = distribution(generator);
+        }
+    }
+
+    return weights;     
 }
 
 //TODO: Fully-connected layer 1 (FC1)
@@ -101,7 +117,7 @@ int checkFileError (ifstream& file) {
 
 
 int main(int argc, char const *argv[]) {
-    //TODO: deal with input file for configuration of network -> get values for network configuration
+    //deal with input file for configuration of network -> get values for network configuration
     //stream for configuration file & check for specific errors
     string configFile = argv[1];
     ifstream f(configFile);
@@ -198,9 +214,10 @@ int main(int argc, char const *argv[]) {
             
     }
     f.close();
-    
+    cout << endl;
 
 
     //TODO: print output into file
+
     return 0;
 }
