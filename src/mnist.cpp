@@ -2,16 +2,81 @@
 #include <iostream>
 #include <random>
 #include <math.h>
+#include <tuple>
+#include <sys/wait.h>
+#include <sys/types.h>
 #include "Eigen/Core"
 using namespace std;
 
 
 
-
-
-//TODO: run read_dataset_images.sh with path from input file (no function for one by one in read_dataset_images --> call with index i & for loop if more than one image)
-int loadImage() {
+//other functions
+int checkFileError (ifstream& file) {
+    if (!file) {                                                           //checks for errors with f [used in three times in two files]
+        cerr << "Couldn't open file\n";
+        if (file.bad()) {
+            cerr << "badbit is set" << endl;
+        }
+        if (file.fail()) {
+            cerr << "Error details: " << strerror(errno) << endl;
+        }
+        return 1;
+    }
     return 0;
+}
+
+
+//run read_dataset_images.sh with path from input file; for one image
+Eigen::VectorXd loadImage(string imagePath, string imageOutput, string index) {
+
+    pid_t pid = fork();
+    int status;
+    if (pid == -1) {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    } else if (pid > 0){
+        //parent
+        
+        //wait for child to finish read_dataset_images
+        if (waitpid(pid, &status, 0) == -1) {
+            perror("waitpid");
+            exit(EXIT_FAILURE);
+        }
+        
+        //put pixel values into vector
+        Eigen::VectorXd imagePoints(784);
+        ifstream f(imageOutput);
+        string buffer;
+        if(checkFileError(f) == 1) {
+            exit(EXIT_FAILURE);
+        }
+        if(f.is_open()) {
+            while(f >> buffer) {
+                f >> buffer;
+                f >> buffer;
+                for(int i = 0; i < 784; ++i){
+                    f >> buffer;
+                    imagePoints(i) = stod(buffer);
+                }
+            }
+        } else {
+            //if f not open, ends here
+            cerr << "Couldn't open file" << endl;
+            exit(EXIT_FAILURE);
+        }
+        f.close();
+        return imagePoints;
+    } else {
+        //child
+        //execute read_dataset_images
+        string executable = "./read_dataset_images.sh";
+        char * arguments[] = {executable.data(), imagePath.data(), imageOutput.data(), index.data(), NULL};
+        execvp(executable.data(), arguments);
+        //incase execvp fails and returns
+        cerr << "programm call failed" << endl;
+        exit(1);
+    }
+
 }
 
 //TODO: run read_dataset_labels for true class probability for cross-entropy
@@ -21,8 +86,8 @@ int loadLabel() {
 
 //FORWARD PROPAGATION
 
-//TODO: Paramter initialization; return: weight matrix (in main for FC1 and FC2 different weights); same seed, same result
-Eigen::MatrixXd parameters(unsigned seed, int previousSize, int hiddenSize) {
+//Paramter initialization; return: weight matrix (in main for FC1 and FC2 different weights); same seed, same result
+tuple<Eigen::MatrixXd, Eigen::MatrixXd> parameters(unsigned seed, int previousSize, int hiddenSize) {
     //create weight and bias matrices
     Eigen::MatrixXd weights(previousSize, hiddenSize);
     Eigen::MatrixXd bias = Eigen::MatrixXd::Zero(hiddenSize, 1);
@@ -37,12 +102,15 @@ Eigen::MatrixXd parameters(unsigned seed, int previousSize, int hiddenSize) {
         }
     }
 
-    return weights;     
+    return {weights, bias};
+    //call with auto [weight, bias] = parameters(seed, previousSize, hiddenSize)  
 }
 
-//TODO: Fully-connected layer 1 (FC1)
-Eigen::VectorXd fc1() {
-
+//Fully-connected layer; can be used for FC1 and FC2
+Eigen::VectorXd fc(string pathToImageResult, Eigen::MatrixXd weights, Eigen::MatrixXd bias, int hiddenSize, Eigen::VectorXd previousLayer) {
+    Eigen::VectorXd hiddenLayer (hiddenSize);
+    hiddenLayer = ((weights * previousLayer) + bias);
+    return hiddenLayer;
 }
 
 //TODO: ReLU activation function
@@ -50,10 +118,10 @@ Eigen::VectorXd reLU() {
 
 }
 
-//TODO: Fully-connected layer 2 (FC2)
+/*TODO: Fully-connected layer 2 (FC2)
 Eigen::VectorXd fc2() {
 
-}
+}*/
 
 //TODO: Softmax activation function
 Eigen::VectorXd softmax() {
@@ -99,20 +167,6 @@ Eigen::MatrixXd sgdOptimization() {
 }
 
 
-//other functions
-int checkFileError (ifstream& file) {
-    if (!file) {                                                           //checks for errors with f [used in two files]
-        cerr << "Couldn't open file\n";
-        if (file.bad()) {
-            cerr << "badbit is set" << endl;
-        }
-        if (file.fail()) {
-            cerr << "Error details: " << strerror(errno) << endl;
-        }
-        return 1;
-    }
-    return 0;
-}
 
 
 
@@ -122,7 +176,7 @@ int main(int argc, char const *argv[]) {
     string configFile = argv[1];
     ifstream f(configFile);
     if(checkFileError(f) == 1) {
-           return 1;
+        return 1;
     }
     //names in file for finding their values
     string nTrainImages = "rel_path_train_images";
@@ -210,12 +264,15 @@ int main(int argc, char const *argv[]) {
     } else {
             //if f not open, ends here
             cerr << "Couldn't open file" << endl;
-            return 1;
-            
+            return 1;    
     }
     f.close();
     cout << endl;
 
+
+    //put pixel values into vector
+    Eigen::VectorXd imagePoints = loadImage("mnist-datasets/single-image.idx3-ubyte", "image_out.txt", "0");
+    cout << imagePoints << endl;
 
     //TODO: print output into file
 
