@@ -44,20 +44,26 @@ Eigen::VectorXd loadImage(string imagePath, string imageOutput, string index) {
         }
         
         //put pixel values into vector
-        Eigen::VectorXd imagePoints(784);
+        Eigen::VectorXd inputLayer(784);
         ifstream f(imageOutput);
         string buffer;
         if(checkFileError(f) == 1) {
             exit(EXIT_FAILURE);
         }
         if(f.is_open()) {
+            int counter = 0;
             while(f >> buffer) {
+                if (counter != 0) {
+                    cerr << "Image file is longer than expected" << endl;
+                    exit(EXIT_FAILURE);
+                }
                 f >> buffer;
                 f >> buffer;
                 for(int i = 0; i < 784; ++i){
                     f >> buffer;
-                    imagePoints(i) = stod(buffer);
+                    inputLayer(i) = stod(buffer);
                 }
+                counter++;
             }
         } else {
             //if f not open, ends here
@@ -65,7 +71,7 @@ Eigen::VectorXd loadImage(string imagePath, string imageOutput, string index) {
             exit(EXIT_FAILURE);
         }
         f.close();
-        return imagePoints;
+        return inputLayer;
     } else {
         //child
         //execute read_dataset_images
@@ -73,15 +79,67 @@ Eigen::VectorXd loadImage(string imagePath, string imageOutput, string index) {
         char * arguments[] = {executable.data(), imagePath.data(), imageOutput.data(), index.data(), NULL};
         execvp(executable.data(), arguments);
         //incase execvp fails and returns
-        cerr << "programm call failed" << endl;
-        exit(1);
+        cerr << "Programm call read_dataset_images failed" << endl;
+        exit(EXIT_FAILURE);
     }
 
 }
 
 //TODO: run read_dataset_labels for true class probability for cross-entropy
-int loadLabel() {
-    return 0;
+Eigen::VectorXd loadLabel(string labelPath, string labelOutput, string index) {
+    pid_t pid = fork();
+    int status;
+    if (pid == -1) {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    } else if (pid > 0){
+        //parent
+
+        //wait for child to finish read_dataset_images
+        if (waitpid(pid, &status, 0) == -1) {
+            perror("waitpid");
+            exit(EXIT_FAILURE);
+        }        
+
+        //put label values into vector
+        Eigen::VectorXd label(784);
+        ifstream f(labelOutput);
+        string buffer;
+        if(checkFileError(f) == 1) {
+            exit(EXIT_FAILURE);
+        }
+        if(f.is_open()) {
+            int counter = 0;
+            while(f >> buffer) {
+                if (counter != 0) {
+                    cerr << "Label file is longer than expected" << endl;
+                    exit(EXIT_FAILURE);
+                }
+                f >> buffer;
+                for(int i = 0; i < 10; ++i){
+                    f >> buffer;
+                    label(i) = stod(buffer);
+                }
+                counter++;
+            }
+        } else {
+            //if f not open, ends here
+            cerr << "Couldn't open file" << endl;
+            exit(EXIT_FAILURE);
+        }
+        f.close();
+        return label;
+    } else {
+        //child
+        //execute read_dataset_labels
+        string executable = "./read_dataset_labels.sh";
+        char * arguments[] = {executable.data(), labelPath.data(), labelOutput.data(), index.data(), NULL};
+        execvp(executable.data(), arguments);
+        //incase execvp fails and returns
+        cerr << "Programm call read_dataset_labels failed" << endl;
+        exit(EXIT_FAILURE);
+
+    }
 }
 
 //FORWARD PROPAGATION
@@ -107,30 +165,60 @@ tuple<Eigen::MatrixXd, Eigen::MatrixXd> parameters(unsigned seed, int previousSi
 }
 
 //Fully-connected layer; can be used for FC1 and FC2
-Eigen::VectorXd fc(string pathToImageResult, Eigen::MatrixXd weights, Eigen::MatrixXd bias, int hiddenSize, Eigen::VectorXd previousLayer) {
-    Eigen::VectorXd hiddenLayer (hiddenSize);
-    hiddenLayer = ((weights * previousLayer) + bias);
+Eigen::VectorXd fc(Eigen::MatrixXd weights, Eigen::MatrixXd bias, Eigen::VectorXd previousLayer) {
+    Eigen::VectorXd hiddenLayer (weights.cols());
+    hiddenLayer = ((weights.transpose() * previousLayer) + bias);
     return hiddenLayer;
 }
 
-//TODO: ReLU activation function
-Eigen::VectorXd reLU() {
-
+//ReLU activation function
+Eigen::VectorXd reLU(Eigen::VectorXd previousLayer) {
+    int size = previousLayer.rows();
+    Eigen::VectorXd activationLayer (size);
+    for (int i = 0; i < size; ++i) {
+        activationLayer(i) = max(0.0, previousLayer(i));
+    }
+    return activationLayer;
 }
 
-/*TODO: Fully-connected layer 2 (FC2)
+/*Fully-connected layer 2 (FC2)
 Eigen::VectorXd fc2() {
 
 }*/
 
-//TODO: Softmax activation function
-Eigen::VectorXd softmax() {
-
+//Softmax activation function
+Eigen::VectorXd softmax(Eigen::VectorXd previousLayer) {
+    int size = previousLayer.rows();
+    double divisor = 0;
+    double max = previousLayer(0);
+    for (int i = 0; i < size; ++i) {
+        if (max < previousLayer(i)) {
+            max = previousLayer(i);
+        }
+    }
+    for (int i = 0; i < size; ++i) {
+        divisor = divisor + exp(previousLayer(i)-max);
+    }
+    Eigen::VectorXd activationLayer (size);
+    for (int i = 0; i < size; ++i) {
+        activationLayer(i) = exp(previousLayer(i) - max) / divisor;
+    }
+    //cout << "max value in activation layer: " << max << endl;
+    return activationLayer;
 }
 
 //TODO: Cross-entropy loss computation
-Eigen::VectorXd crossEntropy() {
-
+double crossEntropy(Eigen::VectorXd label, Eigen::VectorXd previousLayer) {
+    int sizeLabel = label.rows();
+    int position;
+    for (int i = 0; i < sizeLabel; ++i) {
+        position = i;
+        if (label(i) == 1.0) {
+            break;
+        }
+    }
+    cout << "Postion of 1.0 value: " << position << endl;
+    return log(previousLayer(position));
 }
 
 
@@ -183,7 +271,7 @@ int main(int argc, char const *argv[]) {
     string nTrainLabels = "rel_path_train_labels";
     string nTestImages = "rel_path_test_images";
     string nTestLabels = "rel_path_test_labels";
-    string nOutputFile = "rel-path-log-file";
+    string nOutputFile = "rel_path_log_file";
     string nNumberEpochs = "num_epochs";
     string nBatchSize = "batch_size";
     string nHiddenSize = "hidden_size";
@@ -269,10 +357,71 @@ int main(int argc, char const *argv[]) {
     f.close();
     cout << endl;
 
-
+    
     //put pixel values into vector
-    Eigen::VectorXd imagePoints = loadImage("mnist-datasets/single-image.idx3-ubyte", "image_out.txt", "0");
-    cout << imagePoints << endl;
+    //replace "mnist-datasets/single-image" with trainImages for training and testImages for testing
+    Eigen::VectorXd inputLayer = loadImage("mnist-datasets/single-image.idx3-ubyte", "image_out.txt", "0");
+    /*cout << inputLayer << endl;*/
+    //weights and bias for FC1
+    auto [weight1, bias1] = parameters(125, inputLayer.rows(), hiddenSize);
+    cout << "weights 1: \n" << weight1 << "\n bias 1: \n" << bias1 << endl;
+    //FC1
+    Eigen::VectorXd hiddenLayer1 = fc(weight1, bias1, inputLayer);
+    cout << "hidden layer 1: \n" << hiddenLayer1 << endl;
+    //ReLU
+    Eigen::VectorXd activationLayer1 = reLU(hiddenLayer1);
+    cout << "activation Layer 1: \n" << activationLayer1 << endl;
+    //weights and bias for FC2
+    auto [weight2, bias2] = parameters(50, activationLayer1.rows(), 10);
+    cout << "weights 2: \n" << weight2 << "\n bias 2: \n" << bias2 << endl;
+    //FC"
+    Eigen::VectorXd hiddenLayer2 = fc(weight2, bias2, activationLayer1);
+    cout << "hidden layer 2: \n" << hiddenLayer2 << endl;
+    //softmax
+    Eigen::VectorXd activationLayer2 = softmax(hiddenLayer2);
+    cout << "activation layer 2: \n" << activationLayer2 << endl;
+    //put label into vector
+    Eigen::VectorXd label = loadLabel("mnist-datasets/single-label.idx1-ubyte", "label_out.txt", "0");
+    cout << "label vector: \n" << label << endl;
+    //cross-entropy loss
+    double loss = crossEntropy(label, activationLayer2);
+    cout << "loss:" << loss << endl;
+    
+
+
+    //TEST
+        //create small input layer
+    /*
+    Eigen::VectorXd inputLayer (10);
+    for (int i = 0; i < 10; ++i) {
+        inputLayer(i) = 10;
+    }
+    cout << "input layer: \n" << inputLayer << endl;
+        //create weights and bias
+    auto [weights1, bias1] = parameters(125, inputLayer.rows(), 8);
+    cout << "weights: \n" << weights1 << "\n bias: \n" << bias1 << endl;
+        //fc1
+    Eigen::VectorXd hiddenLayer1 = fc(weights1, bias1, inputLayer);
+    cout << "hidden layer 1: \n" << hiddenLayer1 << endl;
+        //ReLU
+    Eigen::VectorXd activationLayer1 = reLU(hiddenLayer1);
+    cout << "activation layer 1: \n" << activationLayer1 << endl;
+        //FC2
+    auto [weights2, bias2] = parameters(50, activationLayer1.rows(), 5);
+    cout << "weights 2: \n" << weights2 << "\n bias 2: \n" << bias2 << endl;
+    Eigen::VectorXd hiddenLayer2 = fc(weights2, bias2, activationLayer1);
+    cout << "hidden layer 2: \n" << hiddenLayer2 << endl;
+        //softmax
+    Eigen::VectorXd activationLayer2 = softmax(hiddenLayer2);
+    cout << "activation layer 2: \n" << activationLayer2 << endl;
+        //cross-entropy loss
+    Eigen::VectorXd label = Eigen::VectorXd::Zero(5);
+    label(3) = 1.0;
+    cout << "label vector: \n" << label << endl;
+    double loss = crossEntropy(label, activationLayer2);
+    cout << "loss:" << loss << endl;
+    */    
+
 
     //TODO: print output into file
 
