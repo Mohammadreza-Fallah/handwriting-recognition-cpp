@@ -407,7 +407,7 @@ int main(int argc, char const *argv[]) {
     // Propagate error to hidden layer from FC2.
     Eigen::VectorXd delta_hidden = fc2Back(weight2, delta2);
     // Compute ReLU backward pass.
-    Eigen::VectorXd delta1 = reLuBack(z1, delta_hidden);
+    Eigen::VectorXd delta1 = reLuBack(hiddenLayer1, delta_hidden);
     // Compute gradient for FC1: outer(inputLayer, delta1).
     Eigen::MatrixXd gradW1 = inputLayer * delta1.transpose();
     // Gradient for bias for FC1 is delta1.
@@ -431,10 +431,10 @@ int main(int argc, char const *argv[]) {
     cout << "Updated Bias 2: \n" << bias2 << endl;
 
     // Final forward pass after one update.
-    Eigen::VectorXd z1_final = fc(weight1, bias1, inputLayer);
-    Eigen::VectorXd a1_final = reLU(z1_final);
-    Eigen::VectorXd z2_final = fc(weight2, bias2, a1_final);
-    Eigen::VectorXd output_final = softmax(z2_final);
+    Eigen::VectorXd hiddenLayer1_final = fc(weight1, bias1, inputLayer);
+    Eigen::VectorXd activationLayer1_final = reLU(hiddenLayer1_final);
+    Eigen::VectorXd hiddenLayer2_final = fc(weight2, bias2, activationLayer1_final);
+    Eigen::VectorXd output_final = softmax(hiddenLayer2_final);
     cout << "Final network output: \n" << output_final << endl;
     cout << "Final loss: " << crossEntropy(label, output_final) << endl;
 
