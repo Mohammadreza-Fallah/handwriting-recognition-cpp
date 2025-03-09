@@ -222,39 +222,46 @@ double crossEntropy(Eigen::VectorXd label, Eigen::VectorXd previousLayer) {
 }
 
 
-//BACKWARD PROPAGATION
+// Backward Propagation Functions (Completed)
+// ------------------------
 
-//TODO: initial error tensor
-Eigen::VectorXd crossEntropyError() {
-
+// Compute the initial error tensor at the output (cross-entropy with softmax)
+// For softmax + cross-entropy, derivative = predicted - target.
+Eigen::VectorXd crossEntropyError(const Eigen::VectorXd &predicted, const Eigen::VectorXd &target) {
+    return predicted - target;
 }
 
-//TODO: softmax backward pass
-Eigen::VectorXd softmaxBack() {
-
+// Softmax backward pass is integrated into crossEntropyError.
+// Here, we replicate the same function.
+Eigen::VectorXd softmaxBack(const Eigen::VectorXd &predicted, const Eigen::VectorXd &target) {
+    return predicted - target;
 }
 
-//TODO: FC2 backward pass
-Eigen::VectorXd fc2Back() {
-
+// FC2 backward pass: Given W2 and the error at output (delta2), propagate error back to hidden layer.
+Eigen::VectorXd fc2Back(const Eigen::MatrixXd &W2, const Eigen::VectorXd &delta2) {
+    return W2 * delta2;
 }
 
-//TODO: ReLU backward pass
-Eigen::VectorXd reLuBack() {
-
+// ReLU backward pass: Given pre-activation vector z and error delta from next layer,
+// compute elementwise product with derivative of ReLU.
+Eigen::VectorXd reLuBack(const Eigen::VectorXd &z, const Eigen::VectorXd &deltaHidden) {
+    Eigen::VectorXd deltaReLU(z.size());
+    for (int i = 0; i < z.size(); i++) {
+        double deriv = (z(i) > 0) ? 1.0 : 0.0;
+        deltaReLU(i) = deltaHidden(i) * deriv;
+    }
+    return deltaReLU;
 }
 
-//TODO: FC1 backward pass
-Eigen::VectorXd fc1Back() {
-
+// FC1 backward pass: Propagate error from FC1 to input (if needed).
+Eigen::VectorXd fc1Back(const Eigen::MatrixXd &W1, const Eigen::VectorXd &delta1) {
+    return W1 * delta1;
 }
 
-//TODO: calculate new weights with SGD (in main for FC1 and FC2 separately)
-Eigen::MatrixXd sgdOptimization() {
-
+// SGD Optimization: Update weights using gradients.
+Eigen::MatrixXd sgdOptimization(const Eigen::MatrixXd &W, const Eigen::MatrixXd &gradW, double lr) {
+    return W - lr * gradW;
 }
-
-
 
 
 
@@ -361,6 +368,7 @@ int main(int argc, char const *argv[]) {
     //put pixel values into vector
     //replace "mnist-datasets/single-image" with trainImages for training and testImages for testing
     Eigen::VectorXd inputLayer = loadImage("mnist-datasets/single-image.idx3-ubyte", "image_out.txt", "0");
+    Eigen::VectorXd label = loadLabel("mnist-datasets/single-label.idx1-ubyte", "label_out.txt", "0");
     /*cout << inputLayer << endl;*/
     //weights and bias for FC1
     auto [weight1, bias1] = parameters(125, inputLayer.rows(), hiddenSize);
@@ -387,7 +395,48 @@ int main(int argc, char const *argv[]) {
     double loss = crossEntropy(label, activationLayer2);
     cout << "loss:" << loss << endl;
     
+ // --- Backward Propagation ---
+    // Compute output error: delta2 = output - label.
+    Eigen::VectorXd delta2 = crossEntropyError(activationLayer2, label);
+    // Compute gradient for FC2: 
+    // For simplicity, compute gradW2 = outer(activationLayer1, delta2).
+    Eigen::MatrixXd gradW2 = activationLayer1 * delta2.transpose();
+    // Gradient for bias for FC2 is delta2.
+    Eigen::VectorXd gradb2 = delta2;
 
+    // Propagate error to hidden layer from FC2.
+    Eigen::VectorXd delta_hidden = fc2Back(weight2, delta2);
+    // Compute ReLU backward pass.
+    Eigen::VectorXd delta1 = reLuBack(z1, delta_hidden);
+    // Compute gradient for FC1: outer(inputLayer, delta1).
+    Eigen::MatrixXd gradW1 = inputLayer * delta1.transpose();
+    // Gradient for bias for FC1 is delta1.
+    Eigen::VectorXd gradb1 = delta1;
+
+ // Update weights with SGD.
+    weight2 = sgdOptimization(weight2, gradW2, learningRate);
+    // Update bias for FC2.
+    for (int i = 0; i < bias2.rows(); i++) {
+        bias2(i, 0) -= learningRate * gradb2(i);
+    }
+    weight1 = sgdOptimization(weight1, gradW1, learningRate);
+    for (int i = 0; i < bias1.rows(); i++) {
+        bias1(i, 0) -= learningRate * gradb1(i);
+    }
+
+    // Print updated parameters (optional).
+    cout << "Updated Weights 1: \n" << weight1 << endl;
+    cout << "Updated Bias 1: \n" << bias1 << endl;
+    cout << "Updated Weights 2: \n" << weight2 << endl;
+    cout << "Updated Bias 2: \n" << bias2 << endl;
+
+    // Final forward pass after one update.
+    Eigen::VectorXd z1_final = fc(weight1, bias1, inputLayer);
+    Eigen::VectorXd a1_final = reLU(z1_final);
+    Eigen::VectorXd z2_final = fc(weight2, bias2, a1_final);
+    Eigen::VectorXd output_final = softmax(z2_final);
+    cout << "Final network output: \n" << output_final << endl;
+    cout << "Final loss: " << crossEntropy(label, output_final) << endl;
 
     //TEST
         //create small input layer
