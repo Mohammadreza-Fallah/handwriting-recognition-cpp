@@ -368,7 +368,6 @@ int main(int argc, char const *argv[]) {
     //put pixel values into vector
     //replace "mnist-datasets/single-image" with trainImages for training and testImages for testing
     Eigen::VectorXd inputLayer = loadImage("mnist-datasets/single-image.idx3-ubyte", "image_out.txt", "0");
-    Eigen::VectorXd label = loadLabel("mnist-datasets/single-label.idx1-ubyte", "label_out.txt", "0");
     /*cout << inputLayer << endl;*/
     //weights and bias for FC1
     auto [weight1, bias1] = parameters(125, inputLayer.rows(), hiddenSize);
