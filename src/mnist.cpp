@@ -411,8 +411,8 @@ int main(int argc, char const *argv[]) {
     Eigen::MatrixXd gradW1 = inputLayer * delta1.transpose();
     // Gradient for bias for FC1 is delta1.
     Eigen::VectorXd gradb1 = delta1;
-
- // Update weights with SGD.
+/*
+// Update weights with SGD.
     weight2 = sgdOptimization(weight2, gradW2, learningRate);
     // Update bias for FC2.
     for (int i = 0; i < bias2.rows(); i++) {
@@ -436,7 +436,7 @@ int main(int argc, char const *argv[]) {
     Eigen::VectorXd output_final = softmax(hiddenLayer2_final);
     cout << "Final network output: \n" << output_final << endl;
     cout << "Final loss: " << crossEntropy(label, output_final) << endl;
-
+*/
     //TEST
         //create small input layer
     /*
