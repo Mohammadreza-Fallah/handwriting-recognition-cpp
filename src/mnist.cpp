@@ -102,7 +102,7 @@ Eigen::VectorXd loadLabel(string labelPath, string labelOutput, string index) {
         }        
 
         //put label values into vector
-        Eigen::VectorXd label(784);
+        Eigen::VectorXd label(10);
         ifstream f(labelOutput);
         string buffer;
         if(checkFileError(f) == 1) {
@@ -217,7 +217,7 @@ double crossEntropy(Eigen::VectorXd label, Eigen::VectorXd previousLayer) {
             break;
         }
     }
-    cout << "Postion of 1.0 value: " << position << endl;
+    cout << "Calculated postion of 1.0 value: " << position << endl;
     return log(previousLayer(position));
 }
 
@@ -371,31 +371,33 @@ int main(int argc, char const *argv[]) {
     /*cout << inputLayer << endl;*/
     //weights and bias for FC1
     auto [weight1, bias1] = parameters(125, inputLayer.rows(), hiddenSize);
-    cout << "weights 1: \n" << weight1 << "\n bias 1: \n" << bias1 << endl;
+    //cout << "weights 1: \n" << weight1 << "\n bias 1: \n" << bias1 << endl;
     //FC1
     Eigen::VectorXd hiddenLayer1 = fc(weight1, bias1, inputLayer);
-    cout << "hidden layer 1: \n" << hiddenLayer1 << endl;
+    //cout << "hidden layer 1: \n" << hiddenLayer1 << endl;
     //ReLU
     Eigen::VectorXd activationLayer1 = reLU(hiddenLayer1);
-    cout << "activation Layer 1: \n" << activationLayer1 << endl;
+    //cout << "activation Layer 1: \n" << activationLayer1 << endl;
     //weights and bias for FC2
     auto [weight2, bias2] = parameters(50, activationLayer1.rows(), 10);
-    cout << "weights 2: \n" << weight2 << "\n bias 2: \n" << bias2 << endl;
+    //cout << "weights 2: \n" << weight2 << "\n bias 2: \n" << bias2 << endl;
     //FC"
     Eigen::VectorXd hiddenLayer2 = fc(weight2, bias2, activationLayer1);
-    cout << "hidden layer 2: \n" << hiddenLayer2 << endl;
+    //cout << "hidden layer 2: \n" << hiddenLayer2 << endl;
     //softmax
     Eigen::VectorXd activationLayer2 = softmax(hiddenLayer2);
-    cout << "activation layer 2: \n" << activationLayer2 << endl;
+    //cout << "activation layer 2: \n" << activationLayer2 << endl;
     //put label into vector
     Eigen::VectorXd label = loadLabel("mnist-datasets/single-label.idx1-ubyte", "label_out.txt", "0");
-    cout << "label vector: \n" << label << endl;
+    //cout << "label vector: \n" << label << endl;
     //cross-entropy loss
+    cout << "First forward propagation" << endl;
     double loss = crossEntropy(label, activationLayer2);
-    cout << "loss:" << loss << endl;
+    //cout << "loss:" << loss << endl;
     
  // --- Backward Propagation ---
     // Compute output error: delta2 = output - label.
+    cout << "Backward propagation" << endl;
     Eigen::VectorXd delta2 = crossEntropyError(activationLayer2, label);
     // Compute gradient for FC2: 
     // For simplicity, compute gradW2 = outer(activationLayer1, delta2).
@@ -411,7 +413,7 @@ int main(int argc, char const *argv[]) {
     Eigen::MatrixXd gradW1 = inputLayer * delta1.transpose();
     // Gradient for bias for FC1 is delta1.
     Eigen::VectorXd gradb1 = delta1;
-/*
+
 // Update weights with SGD.
     weight2 = sgdOptimization(weight2, gradW2, learningRate);
     // Update bias for FC2.
@@ -424,19 +426,24 @@ int main(int argc, char const *argv[]) {
     }
 
     // Print updated parameters (optional).
+    /*
     cout << "Updated Weights 1: \n" << weight1 << endl;
     cout << "Updated Bias 1: \n" << bias1 << endl;
     cout << "Updated Weights 2: \n" << weight2 << endl;
     cout << "Updated Bias 2: \n" << bias2 << endl;
+    */
 
     // Final forward pass after one update.
+    cout << "Second forward propagation" << endl;
     Eigen::VectorXd hiddenLayer1_final = fc(weight1, bias1, inputLayer);
     Eigen::VectorXd activationLayer1_final = reLU(hiddenLayer1_final);
     Eigen::VectorXd hiddenLayer2_final = fc(weight2, bias2, activationLayer1_final);
     Eigen::VectorXd output_final = softmax(hiddenLayer2_final);
     cout << "Final network output: \n" << output_final << endl;
     cout << "Final loss: " << crossEntropy(label, output_final) << endl;
-*/
+    cout << "original loss:" << loss << endl;
+
+
     //TEST
         //create small input layer
     /*
