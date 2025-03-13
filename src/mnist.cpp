@@ -218,7 +218,7 @@ tuple<int, double> crossEntropy(Eigen::VectorXd label, Eigen::VectorXd previousL
             break;
         }
     }
-    cout << "Calculated postion of 1.0 value: " << position << endl;
+    //cout << "Calculated postion of 1.0 value: " << position << endl;
     return {position, log(previousLayer(position))};
 }
 
@@ -442,12 +442,12 @@ int main(int argc, char const *argv[]) {
                 labelEx++;
             }
             //cross-entropy loss
-            cout << "First forward propagation" << endl;
+            //cout << "First forward propagation" << endl;
             auto [position, loss] = crossEntropy(label, activationLayer2);
 
             //Backward propagation
 
-            cout << "Backward propagation" << endl;
+            //cout << "Backward propagation" << endl;
             Eigen::VectorXd delta2 = crossEntropyError(activationLayer2, label);
             // Compute gradient for FC2: 
             // For simplicity, compute gradW2 = outer(activationLayer1, delta2).
@@ -474,15 +474,15 @@ int main(int argc, char const *argv[]) {
             }
 
             // Final forward pass after one update.
-            cout << "Second forward propagation" << endl;
+            //cout << "Second forward propagation" << endl;
             Eigen::VectorXd hiddenLayer1_final = fc(weight1, bias1, inputLayer);
             Eigen::VectorXd activationLayer1_final = reLU(hiddenLayer1_final);
             Eigen::VectorXd hiddenLayer2_final = fc(weight2, bias2, activationLayer1_final);
             Eigen::VectorXd output_final = softmax(hiddenLayer2_final);
             auto [positionF, lossF] = crossEntropy(label, output_final);
-            cout << "Final network output: \n" << output_final << endl;
-            cout << "Final loss: " << lossF << endl;
-            cout << "original loss:" << loss << endl;
+            //cout << "Final network output: \n" << output_final << endl;
+            //cout << "Final loss: " << lossF << endl;
+            //cout << "original loss:" << loss << endl;
 
             //print output into file
             int batch = 0;
