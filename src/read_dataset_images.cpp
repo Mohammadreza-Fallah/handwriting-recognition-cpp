@@ -175,6 +175,7 @@ int main(int argc, char const *argv[]) {
 
     string input = argv[1];
     string output = argv[2];
+    
 
     //convert third argument to int
     istringstream str(argv[3]);
@@ -209,6 +210,18 @@ int main(int argc, char const *argv[]) {
             cerr << "Couldn't open file" << endl;
             return 1;
             
+        }
+
+        //save number of images for loop over all images in mnist.cpp
+        if (argc == 5) {
+            string flag = argv[4];
+            if (flag == "true") {
+                ofstream amountOfImages("number_of_images.txt");
+                if(amountOfImages.is_open()) {
+                    amountOfImages << number_of_images;
+                    amountOfImages.close();
+            }
+            }
         }
 
         //read image to file
