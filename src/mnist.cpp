@@ -418,7 +418,7 @@ int main(int argc, char const *argv[]) {
     ofstream fileOut(outputFile);
     int currentEpoch = 0;
     while(currentEpoch < numberEpochs) {
-        fileOut << "Current epoch: " << currentEpoch << "\n";
+        //fileOut << "Current epoch: " << currentEpoch << "\n";
         for (int i = 0; i < numberImages; ++i) {
             string iAsString = to_string(i);
 
