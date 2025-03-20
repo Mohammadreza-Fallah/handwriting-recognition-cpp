@@ -484,6 +484,7 @@ int main(int argc, char const *argv[]) {
     firstCall = false;
     ofstream fileOut(outputFile);
     int batch = 0;
+    int currentImageInBatch = 0;
     for (int i = 0; i < numberImages; ++i) {
             string iAsString = to_string(i);    
             //Forward propagation
@@ -510,7 +511,6 @@ int main(int argc, char const *argv[]) {
             auto [position, loss] = crossEntropy(label, activationLayer2);  
 
             //print output into file
-            int currentImageInBatch = 0;
             if (currentImageInBatch >= batchSize) {
                 currentImageInBatch = 0;
                 batch++;
