@@ -415,17 +415,16 @@ int main(int argc, char const *argv[]) {
 
     //loop for all images
     firstCall = false;
-    ofstream fileOut(outputFile);
     int currentEpoch = 0;
     while(currentEpoch < numberEpochs) {
-        //fileOut << "Current epoch: " << currentEpoch << "\n";
         for (int i = 0; i < numberImages; ++i) {
             string iAsString = to_string(i);
 
             //Forward propagation
             //put pixel values into vector
-            if (i != 0) {
-            Eigen::VectorXd inputLayer = loadImage(trainImages, "image_out.txt", iAsString, firstCall);
+            if(currentEpoch == 0 && i == 0) {
+            } else {
+            inputLayer = loadImage(trainImages, "image_out.txt", iAsString, firstCall);
             }
             //FC1
             Eigen::VectorXd hiddenLayer1 = fc(weight1, bias1, inputLayer);
@@ -437,10 +436,6 @@ int main(int argc, char const *argv[]) {
             Eigen::VectorXd activationLayer2 = softmax(hiddenLayer2);
             //put label into vector
             Eigen::VectorXd label = loadLabel(trainLabels, "label_out.txt", iAsString);
-            int labelEx = 0;
-            while (label(labelEx) != 1.0) {
-                labelEx++;
-            }
             //cross-entropy loss
             //cout << "First forward propagation" << endl;
             auto [position, loss] = crossEntropy(label, activationLayer2);
@@ -472,162 +467,62 @@ int main(int argc, char const *argv[]) {
             for (int i = 0; i < bias1.rows(); i++) {
                 bias1(i, 0) -= learningRate * gradb1(i);
             }
+        }
+    currentEpoch++;
+    }
 
-            // Final forward pass after one update.
-            //cout << "Second forward propagation" << endl;
-            Eigen::VectorXd hiddenLayer1_final = fc(weight1, bias1, inputLayer);
-            Eigen::VectorXd activationLayer1_final = reLU(hiddenLayer1_final);
-            Eigen::VectorXd hiddenLayer2_final = fc(weight2, bias2, activationLayer1_final);
-            Eigen::VectorXd output_final = softmax(hiddenLayer2_final);
-            auto [positionF, lossF] = crossEntropy(label, output_final);
-            //cout << "Final network output: \n" << output_final << endl;
-            //cout << "Final loss: " << lossF << endl;
-            //cout << "original loss:" << loss << endl;
+
+    //cout << "Done with training" << endl;
+
+    //TESTING PHASE
+
+    //get number of images
+    firstCall = true;
+    inputLayer = loadImage(testImages, "image_out.txt", "0", firstCall);
+    numberImages = amountOfImages();
+
+    firstCall = false;
+    ofstream fileOut(outputFile);
+    int batch = 0;
+    for (int i = 0; i < numberImages; ++i) {
+            string iAsString = to_string(i);    
+            //Forward propagation
+            //put pixel values into vector
+            if (i != 0) {
+            inputLayer = loadImage(testImages, "image_out.txt", iAsString, firstCall);
+            }
+            //FC1
+            Eigen::VectorXd hiddenLayer1 = fc(weight1, bias1, inputLayer);
+            //ReLU
+            Eigen::VectorXd activationLayer1 = reLU(hiddenLayer1);
+            //FC2
+            Eigen::VectorXd hiddenLayer2 = fc(weight2, bias2, activationLayer1);
+            //softmax
+            Eigen::VectorXd activationLayer2 = softmax(hiddenLayer2);
+            //put label into vector
+            Eigen::VectorXd label = loadLabel(testLabels, "label_out.txt", iAsString);
+            int labelEx = 0;
+            while (label(labelEx) != 1.0) {
+                labelEx++;
+            }
+            //cross-entropy loss
+            //cout << "First forward propagation" << endl;
+            auto [position, loss] = crossEntropy(label, activationLayer2);  
 
             //print output into file
-            int batch = 0;
             int currentImageInBatch = 0;
             if (currentImageInBatch >= batchSize) {
                 currentImageInBatch = 0;
+                batch++;
             }
-            if(writeToFile(fileOut, batch, i, positionF, labelEx, currentImageInBatch) == 1) {
+            if(writeToFile(fileOut, batch, i, position, labelEx, currentImageInBatch) == 1) {
                 cerr << "Writing mnist output to file failed" << endl;
                 return 1;
             }
             currentImageInBatch++;
-        }
-    currentEpoch++;
     }
     fileOut.close();
-    
-
-    //put pixel values into vector
-    //replace "mnist-datasets/single-image" with trainImages for training and testImages for testing
-    //Eigen::VectorXd inputLayer = loadImage(trainImages, "image_out.txt", "0", firstCall);
-    /*cout << inputLayer << endl;*/
-    //weights and bias for FC1
-    //auto [weight1, bias1] = parameters(125, inputLayer.rows(), hiddenSize);
-    //cout << "weights 1: \n" << weight1 << "\n bias 1: \n" << bias1 << endl;
-    //FC1
-    //Eigen::VectorXd hiddenLayer1 = fc(weight1, bias1, inputLayer);
-    //cout << "hidden layer 1: \n" << hiddenLayer1 << endl;
-    //ReLU
-    //Eigen::VectorXd activationLayer1 = reLU(hiddenLayer1);
-    //cout << "activation Layer 1: \n" << activationLayer1 << endl;
-    //weights and bias for FC2
-    //auto [weight2, bias2] = parameters(50, activationLayer1.rows(), 10);
-    //cout << "weights 2: \n" << weight2 << "\n bias 2: \n" << bias2 << endl;
-    //FC2
-    //Eigen::VectorXd hiddenLayer2 = fc(weight2, bias2, activationLayer1);
-    //cout << "hidden layer 2: \n" << hiddenLayer2 << endl;
-    //softmax
-    //Eigen::VectorXd activationLayer2 = softmax(hiddenLayer2);
-    //cout << "activation layer 2: \n" << activationLayer2 << endl;
-    //put label into vector
-    //Eigen::VectorXd label = loadLabel(trainLabels, "label_out.txt", "0");
-    //int labelEx = 0;
-    //while (label(labelEx) != 1.0) {
-    //    labelEx++;
-    //}
-    //cout << "label vector: \n" << label << endl;
-    //cross-entropy loss
-    //cout << "First forward propagation" << endl;
-    //auto [position, loss] = crossEntropy(label, activationLayer2);
-    //cout << "loss:" << loss << endl;
-    
- // --- Backward Propagation ---
-    // Compute output error: delta2 = output - label.
-    //cout << "Backward propagation" << endl;
-    //Eigen::VectorXd delta2 = crossEntropyError(activationLayer2, label);
-    //// Compute gradient for FC2: 
-    //// For simplicity, compute gradW2 = outer(activationLayer1, delta2).
-    //Eigen::MatrixXd gradW2 = activationLayer1 * delta2.transpose();
-    //// Gradient for bias for FC2 is delta2.
-    //Eigen::VectorXd gradb2 = delta2;
-//
-    //// Propagate error to hidden layer from FC2.
-    //Eigen::VectorXd delta_hidden = fc2Back(weight2, delta2);
-    //// Compute ReLU backward pass.
-    //Eigen::VectorXd delta1 = reLuBack(hiddenLayer1, delta_hidden);
-    //// Compute gradient for FC1: outer(inputLayer, delta1).
-    //Eigen::MatrixXd gradW1 = inputLayer * delta1.transpose();
-    //// Gradient for bias for FC1 is delta1.
-    //Eigen::VectorXd gradb1 = delta1;
-
-// Update weights with SGD.
-    //weight2 = sgdOptimization(weight2, gradW2, learningRate);
-    //// Update bias for FC2.
-    //for (int i = 0; i < bias2.rows(); i++) {
-    //    bias2(i, 0) -= learningRate * gradb2(i);
-    //}
-    //weight1 = sgdOptimization(weight1, gradW1, learningRate);
-    //for (int i = 0; i < bias1.rows(); i++) {
-    //    bias1(i, 0) -= learningRate * gradb1(i);
-    //}
-
-    // Print updated parameters (optional).
-    /*
-    cout << "Updated Weights 1: \n" << weight1 << endl;
-    cout << "Updated Bias 1: \n" << bias1 << endl;
-    cout << "Updated Weights 2: \n" << weight2 << endl;
-    cout << "Updated Bias 2: \n" << bias2 << endl;
-    */
-
-    // Final forward pass after one update.
-    //cout << "Second forward propagation" << endl;
-    //Eigen::VectorXd hiddenLayer1_final = fc(weight1, bias1, inputLayer);
-    //Eigen::VectorXd activationLayer1_final = reLU(hiddenLayer1_final);
-    //Eigen::VectorXd hiddenLayer2_final = fc(weight2, bias2, activationLayer1_final);
-    //Eigen::VectorXd output_final = softmax(hiddenLayer2_final);
-    //auto [positionF, lossF] = crossEntropy(label, output_final);
-    //cout << "Final network output: \n" << output_final << endl;
-    //cout << "Final loss: " << lossF << endl;
-    //cout << "original loss:" << loss << endl;
-
-
-    //print output into file
-    //implement batching & loop for multiple images
-
 
     
-
-
-
-
-    //TEST
-        //create small input layer
-    /*
-    Eigen::VectorXd inputLayer (10);
-    for (int i = 0; i < 10; ++i) {
-        inputLayer(i) = 10;
-    }
-    cout << "input layer: \n" << inputLayer << endl;
-        //create weights and bias
-    auto [weights1, bias1] = parameters(125, inputLayer.rows(), 8);
-    cout << "weights: \n" << weights1 << "\n bias: \n" << bias1 << endl;
-        //fc1
-    Eigen::VectorXd hiddenLayer1 = fc(weights1, bias1, inputLayer);
-    cout << "hidden layer 1: \n" << hiddenLayer1 << endl;
-        //ReLU
-    Eigen::VectorXd activationLayer1 = reLU(hiddenLayer1);
-    cout << "activation layer 1: \n" << activationLayer1 << endl;
-        //FC2
-    auto [weights2, bias2] = parameters(50, activationLayer1.rows(), 5);
-    cout << "weights 2: \n" << weights2 << "\n bias 2: \n" << bias2 << endl;
-    Eigen::VectorXd hiddenLayer2 = fc(weights2, bias2, activationLayer1);
-    cout << "hidden layer 2: \n" << hiddenLayer2 << endl;
-        //softmax
-    Eigen::VectorXd activationLayer2 = softmax(hiddenLayer2);
-    cout << "activation layer 2: \n" << activationLayer2 << endl;
-        //cross-entropy loss
-    Eigen::VectorXd label = Eigen::VectorXd::Zero(5);
-    label(3) = 1.0;
-    cout << "label vector: \n" << label << endl;
-    double loss = crossEntropy(label, activationLayer2);
-    cout << "loss:" << loss << endl;
-    */    
-
-
-
     return 0;
 }
